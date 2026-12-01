@@ -20,7 +20,7 @@ and migration runner.
 - `sql/fix_private_game_access.sql` — participant-only game reads and filtered
   Supabase Realtime publication setup.
 - `scripts/migrate.js` — applies the canonical schema, player-intelligence
-  setup, and race-safe matchmaking using a direct Postgres `DATABASE_URL`
+  setup, and race-safe matchmaking using a Postgres `DATABASE_URL`
   inside a transaction; it also exposes a separate friend-play migration set.
 
 ## Existing Supabase project
@@ -44,10 +44,19 @@ npm install
 Copy-Item .env.example .env.local
 ```
 
-Put the direct Postgres connection string in `.env.local`, replacing
-`YOUR_DB_PASSWORD`. If the password contains reserved URL characters, URL-encode
-them before using it. You can reset the database password from the Supabase
-Dashboard if you no longer know it. Then run:
+For an IPv4-only network, use the project's **Session pooler** connection string
+from the Supabase Dashboard's **Connect** dialog. Copy its host and
+`postgres.<PROJECT_REF>` username exactly; do not substitute the direct
+`db.<PROJECT_REF>.supabase.co` endpoint. Download the database root certificate
+from **Database Settings > SSL configuration** and set `sslmode=verify-full` and
+`sslrootcert` in `DATABASE_URL` to that certificate's local path, as shown in
+`.env.example`. URL-encode reserved characters in the database password and in
+the certificate path. Keep the certificate outside version control.
+
+The migration runner loads `.env.local` from its current working directory via
+Next.js environment loading. Run npm commands from this repository directory;
+an existing Windows process environment variable named `DATABASE_URL` takes
+precedence over the file. Then run:
 
 ```powershell
 npm run db:migrate
