@@ -3,7 +3,22 @@ const path = require('node:path');
 const { loadEnvConfig } = require('@next/env');
 const { Client } = require('pg');
 
-async function runMigrations() {
+const migrationSets = {
+  default: [
+    '../sql/schema.sql',
+    '../sql/player_intelligence.sql',
+    '../sql/fix_instant_matchmaking.sql',
+  ],
+  friendPlay: [
+    '../sql/fix_matchmaking_and_seed_puzzles.sql',
+    '../sql/fix_instant_matchmaking.sql',
+    '../sql/game_invitations.sql',
+    '../sql/fix_game_invitations.sql',
+    '../sql/shareable_game_challenges.sql',
+  ],
+};
+
+async function runMigrations(migrationSet = 'default') {
   loadEnvConfig(process.cwd());
 
   const connectionString = process.env.DATABASE_URL;
@@ -13,11 +28,13 @@ async function runMigrations() {
     );
   }
 
-  const schemaPaths = [
-    path.join(__dirname, '../sql/schema.sql'),
-    path.join(__dirname, '../sql/player_intelligence.sql'),
-  ];
-  const migrationSql = schemaPaths.map((schemaPath) => fs.readFileSync(schemaPath, 'utf8')).join('\n');
+  const migrationFiles = migrationSets[migrationSet];
+  if (!migrationFiles) {
+    throw new Error(`Unknown migration set: ${migrationSet}`);
+  }
+  const migrationSql = migrationFiles
+    .map((filePath) => fs.readFileSync(path.join(__dirname, filePath), 'utf8'))
+    .join('\n');
   const client = new Client({ connectionString });
 
   await client.connect();
@@ -25,7 +42,7 @@ async function runMigrations() {
     await client.query('BEGIN');
     await client.query(migrationSql);
     await client.query('COMMIT');
-    console.log('ChessArena database schema applied successfully.');
+    console.log(`ChessArena ${migrationSet} database migrations applied successfully.`);
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -35,7 +52,7 @@ async function runMigrations() {
 }
 
 if (require.main === module) {
-  runMigrations().catch(error => {
+  runMigrations(process.argv[2] || 'default').catch(error => {
     console.error('Database migration failed:', error.message);
     process.exitCode = 1;
   });

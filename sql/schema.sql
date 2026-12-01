@@ -504,6 +504,22 @@ CREATE INDEX IF NOT EXISTS idx_club_members_user ON club_members(user_id, club_i
 CREATE INDEX IF NOT EXISTS idx_tournaments_club_start ON tournaments(club_id, start_date);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_clubs_slug_lower ON clubs(LOWER(slug));
 
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.profiles
+    GROUP BY LOWER(username)
+    HAVING COUNT(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Cannot enforce case-insensitive username uniqueness: resolve existing case-insensitive username collisions, then rerun the schema migration.';
+  END IF;
+END;
+$$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_username_lower
+  ON public.profiles (LOWER(username));
+
 -- Enable RLS
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_preferences ENABLE ROW LEVEL SECURITY;

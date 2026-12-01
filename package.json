@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "db:migrate": "node scripts/migrate.js"
+    "db:migrate": "node scripts/migrate.js",
+    "db:fix-friend-play": "node scripts/migrate.js friendPlay"
   },
   "dependencies": {
     "@next/env": "^16.4.5",
